@@ -90,7 +90,7 @@ def build_compliance_item_chunks(report: ParsedReport, base: dict) -> list[Chunk
         metadata = {"series": item.series, "regulation_number": item.regulation_number,
                     "regulation_title": finding.title if finding else None,
                     "dimension": finding.dimension if finding else None,
-                    "judgment": item.judgment, "risk_rating": item.risk_rating}
+                    "judgment": item.judgment, "risk_rating": item.risk_rating, "due_date": item.due_date}
         if finding is None:  # the series/number/title validator needs all three or none
             metadata.update(series=None, regulation_number=None)
         header = compliance_item_header(cover=report.cover, item=item, county=base["county"])

@@ -39,6 +39,7 @@ class Chunk(BaseModel):
     dimension: Dimension | None = None
     judgment: Judgment | None = None
     risk_rating: RiskRating | None = None
+    due_date: date | None = None
 
     # regulation: all three set, or none
     series: RegulationSeries | None = None
