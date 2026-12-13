@@ -28,3 +28,7 @@ data/chunks
 # Evaluation logs
 evaluation/out/
 lexranks.json
+
+# Local learning notebooks and saved vectors
+Notebooks/
+data/embeddings/
