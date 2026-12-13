@@ -145,9 +145,21 @@ These choices were made deliberately — be ready to explain the reasoning in in
 
 **The Below stack are not yet confirmed**
 
-### Embedding
-- **`BAAI/bge-large-en-v1.5`** or **`voyage-3`** — strong on regulatory/domain text
-- Index type: HNSW
+### Embedding (**confirmed 2026-12-13**)
+- **`BAAI/bge-large-en-v1.5`**, 1024 dimensions, **float32** (float16 was ~4.7x slower with bge-m3 on the GTX 1650). Chunks get no prefix; questions get `Represent this sentence for searching relevant passages: `.
+- Compared with `bge-m3` and `Qwen3-Embedding-0.6B` on all 13,442 chunks, exact cosine search (no index). Cohere skipped (trial keys not for production), E5 skipped (below bge-large on its model card's MTEB retrieval score).
+
+| Method | Silver R@5 (179 Q) | Silver MRR | Golden R@5 no filters (30 Q) | Golden R@5 centre+year | Peak GPU |
+|---|---|---|---|---|---|
+| BM25 | 0.777 | 0.641 | 0.361 | 0.517 | - |
+| bge-large | 0.866 | 0.686 | 0.700 | 0.761 | 1.52 GB |
+| bge-m3 | 0.866 | 0.728 | 0.694 | 0.761 | 2.48 GB |
+| Qwen3-0.6B | 0.810 | 0.642 | 0.617 | 0.694 | 2.50 GB |
+
+- **How it was chosen:** rule fixed before the run: highest silver R@5; within 0.02, take the cheaper or faster model. bge-large and bge-m3 tied (155/179 each), so bge-large on memory and indexing time. Golden was a confirmation, not the selector.
+- **Known trade-off:** bge-m3 had higher silver R@1/MRR/R@50 and unfiltered golden R@50 (0.978 vs 0.911). Revisit if many questions name no centre; both sets of vectors are saved.
+- Scripts: `evaluation/embedding_compare.py` (embed), `embedding_score.py` (silver), `golden_embedding_score.py` (golden).
+- Index type for pgvector: HNSW
 
 ### Vector Database
 - **pgvector on PostgreSQL** — chosen over Pinecone/Weaviate because:
