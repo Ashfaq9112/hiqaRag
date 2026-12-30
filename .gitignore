@@ -11,6 +11,7 @@ wheels/
 
 # Secrets
 .env
+docker.env
 
 # Data: public PDFs and regenerable output (rebuild with ingestion.run_ingestion)
 data/downloaded_reports/
