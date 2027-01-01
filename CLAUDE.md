@@ -182,8 +182,16 @@ These choices were made deliberately — be ready to explain the reasoning in in
 
 
 
+### Orchestration and Serving (**chosen 2026-12-31, may change later**)
+- **LangGraph** for the flow, from version 1. Reasons: it is asked for in AI engineering jobs, version 1 already has a branch (decline unsupported questions) and a retry (drop a filter when nothing is found), and version 2 needs shared state, saved conversations, pausing to ask the user, and parallel searches.
+- **LangChain for model calls only** (`ChatAnthropic`; open models compared later). Keep all model calls in one file so the model can be swapped. Do not use LangChain retrievers: the retrieval code is our own, because it is measured.
+- **The retriever is a plain function** (`search_reports`). Version 1 calls it as a fixed step, because every answerable question needs a search; version 2 exposes the same function as an agent tool.
+- **Citations:** number the chunks, have the model return the numbers it used, and check in code that they exist. Not Claude's built-in citations, which would tie us to Claude.
+- **Trap:** `with_structured_output` defaults to forced tool calling, which current Claude models (e.g. Sonnet 5.6) reject; pass `method="json_schema"`.
+- **LangSmith** for tracing, **FastAPI + Docker** for serving. Not yet tested: reranker speed on a CPU-only server (check before choosing hosting).
+
 ### Agentic Layer
-- Plain tool-use function calling (or LangGraph for CV value)
+- LangGraph (see Orchestration and Serving)
 - Tools: Needed to be decided; likely `search_findings`, `compare_centres`, `trend` (a centre's judgment on a regulation across years)
 - **Plan change (2026-12-18, discussed, not yet built):** the agent must handle question types beyond single-shot retrieval (single-centre lookup, one centre over time, compare, discovery by criteria, counts/rankings, system-wide trends, themes in text, follow-up on compliance plans, vague, out of scope). Changes:
   - **Structured tables besides `chunks`:** `centres` and `reports` (needed by the baseline: `pg_trgm` centre resolution, FK from chunks) now; `judgments` (one row per report x regulation, from Appendix 1, base regulation number + `service_type`), `compliance_items` (risk rating, due date) and `providers` once the question list is written. One load script keyed on `fieldwork_id`, same parsed reports as the chunks.
@@ -197,10 +205,15 @@ These choices were made deliberately — be ready to explain the reasoning in in
 ### Evaluation
 - **Golden test set:** 50-100 manually curated question/answer pairs from real reports
 - **Retrieval metrics:** Recall@5 (target >= 0.85), MRR, nDCG@5
-- **Generation metrics (RAGAS):** faithfulness, answer_relevancy, context_precision
+- **Generation metrics (DeepEval, chosen 2026-12-31 over RAGAS because it is built around pytest; may change later):** faithfulness, answer relevancy, correctness against `expected_facts`. Hand-check about 20 judge scores before trusting them. Recall@5 stays in our own code.
 - Run in CI on every corpus change
 - **Ablations (later, if time permits):** dense only vs + header vs + contextual BM25 (RRF) vs + reranker; header vs LLM-generated context for narrative chunks; late chunking; agentic vs single-shot hybrid on multi-step questions (compare/trend). Report Recall@5 and MRR for each.
 
+
+## Version Scope (**working plan 2026-12-31, may change later**)
+
+- **Version 1 (RAG with fixed steps, to publish):** questions about one centre, including multi-part and partly answerable ones. It must recognise and decline compare, count/trend, "which centre would suit" and out-of-scope questions, never guess from the top 5 chunks. Includes: golden set at 100, 20 unanswerable questions, all search methods rerun on the full set, reranker and question splitting measured, centre/year filters read from the question, cited answers with a faithfulness score, API, simple page, README, deployment.
+- **Version 2 (agent with tools):** compare, trends, counts, discovery questions, the other 30 unanswerable questions, more earlier reports.
 
 ## Build Order
 
@@ -211,7 +224,7 @@ These choices were made deliberately — be ready to explain the reasoning in in
 5. **Reranking** — cross-encoder on candidate set
 6. **Generation** — grounded answers with citations
 7. **Agentic Layer** — multi-tool reasoning (compare, trend, filter)
-8. **Evaluation** — RAGAS metrics, golden test set
+8. **Evaluation** — DeepEval metrics, golden test set
 9. **Observability & Deployment** — logging, caching, API, frontend
 
 ## Code Style
